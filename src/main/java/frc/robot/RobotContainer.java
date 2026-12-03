@@ -137,8 +137,8 @@ public class RobotContainer {
         CopilotStick.leftBumper().whileTrue(new ShootOnMove(limelight, s_ShooterMotor, drivetrain));
         // CopilotStick.leftTrigger().whileTrue(new ShooterRun(37.8, 1000, s_ShooterMotor));
 
-        CopilotStick.rightBumper().whileTrue(new ShooterRun(34.2, 1000, s_ShooterMotor)); // agaisnt hub
-        CopilotStick.rightTrigger().whileTrue(new ShooterRun(45, 1000, s_ShooterMotor ));
+        CopilotStick.leftTrigger().whileTrue(new ShooterRun(34.2, 1000, s_ShooterMotor)); // agaisnt hub
+        // CopilotStick.rightTrigger().whileTrue(new ShooterRun(45, 1000, s_ShooterMotor ));
 
 
         // DriveStick.b().whileTrue(new FeederRun(10, 1000, s_FeederMotor, s_ShooterMotor));

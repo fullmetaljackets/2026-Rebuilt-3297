@@ -1,6 +1,8 @@
 package frc.robot.subsystems;
 
-import static edu.wpi.first.units.Units.*;
+import static edu.wpi.first.units.Units.Rotations;
+import static edu.wpi.first.units.Units.RotationsPerSecond;
+import static edu.wpi.first.units.Units.Volts;
 
 import com.ctre.phoenix6.SignalLogger;
 import com.ctre.phoenix6.StatusCode;
@@ -15,8 +17,7 @@ import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
-import edu.wpi.first.units.MutableMeasure;
-import edu.wpi.first.units.measure.Voltage;
+import edu.wpi.first.units.measure.Current;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
@@ -37,6 +38,17 @@ public class IntakeMotor extends SubsystemBase{
         MotorOutputConfig.Inverted = InvertedValue.CounterClockwise_Positive;
         MotorOutputConfig.NeutralMode = NeutralModeValue.Brake;
         TalonFXConfig.withMotorOutput(MotorOutputConfig);
+        // CurrentLimitConfigs currentLimits = TalonFXConfig.CurrentLimits;
+        // currentLimits.SupplyCurrentLimit = 40;
+        // currentLimits.SupplyCurrentLimitEnable = true;
+        // currentLimits.StatorCurrentLimit = 60;
+        // currentLimits.StatorCurrentLimitEnable = true;
+        // currentLimits.thresholdCurrentLimit = 60;
+        // currentLimits.thresholdTimeLimit = 0.1;
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimit = 40;
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimit = 60;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimitEnable = true;
         IntakeMotor = new TalonFX(14, "DriveCan");
         IntakeMotor.getConfigurator().apply(TalonFXConfig);
 
@@ -90,6 +102,10 @@ public class IntakeMotor extends SubsystemBase{
     public void IntakeMotorOneRun(double setpoint){
         IntakeMotor.set(setpoint);
         // IntakeMotor2.set(setpoint);
+    }
+
+    public double GetMotorTemp (){
+        return IntakeMotor.getDeviceTemp().getValueAsDouble() * 1.8 + 32;
     }
 
 

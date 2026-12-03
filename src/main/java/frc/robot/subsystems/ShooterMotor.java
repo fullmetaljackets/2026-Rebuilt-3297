@@ -34,6 +34,10 @@ public class ShooterMotor extends SubsystemBase{
         MotorOutputConfig.Inverted = InvertedValue.CounterClockwise_Positive;
         MotorOutputConfig.NeutralMode = NeutralModeValue.Coast;
         TalonFXConfig.withMotorOutput(MotorOutputConfig);
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimit = 50;
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimit = 60;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimitEnable = true;
         ShooterMotor = new TalonFX(12, "DriveCan");
         ShooterMotor.getConfigurator().apply(TalonFXConfig);
 

@@ -37,6 +37,10 @@ public class FeederMotor extends SubsystemBase{
         MotorOutputConfig.Inverted = InvertedValue.CounterClockwise_Positive;
         MotorOutputConfig.NeutralMode = NeutralModeValue.Coast;
         TalonFXConfig.withMotorOutput(MotorOutputConfig);
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimit = 50;
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimit = 60;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimitEnable = true;
         FeederMotor = new TalonFX(11, "DriveCan");
         FeederMotor.getConfigurator().apply(TalonFXConfig);
 

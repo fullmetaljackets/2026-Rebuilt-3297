@@ -16,6 +16,8 @@ import com.ctre.phoenix6.signals.InvertedValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
 
 import edu.wpi.first.units.MutableMeasure;
+import edu.wpi.first.units.TemperatureUnit;
+import edu.wpi.first.units.measure.Temperature;
 import edu.wpi.first.units.measure.Voltage;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
@@ -37,6 +39,10 @@ public class BackIntakeMotor extends SubsystemBase{
         MotorOutputConfig.Inverted = InvertedValue.CounterClockwise_Positive;
         MotorOutputConfig.NeutralMode = NeutralModeValue.Brake;
         TalonFXConfig.withMotorOutput(MotorOutputConfig);
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimit = 40;
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimit = 60;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimitEnable = true;
         BackIntakeMotor = new TalonFX(15, "DriveCan");
         BackIntakeMotor.getConfigurator().apply(TalonFXConfig);
 
@@ -90,6 +96,10 @@ public class BackIntakeMotor extends SubsystemBase{
     public void BackIntakeMotorOneRun(double setpoint){
         BackIntakeMotor.set(setpoint);
         // BackIntakeMotor2.set(setpoint);
+    }
+
+    public double GetMotorTemp(){
+        return BackIntakeMotor.getDeviceTemp().getValueAsDouble() * 1.8 +32;
     }
 
 

@@ -1,5 +1,6 @@
 package frc.robot.commands;
 
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 
 import frc.robot.subsystems.IntakeMotor;
@@ -43,6 +44,11 @@ public class IntakeRunPercentage extends Command {
         } else {
             s_BackIntakeMotor.BackIntakeMotorOneRun(m_IntakeVelBack);
         }
+        double BackMotorTemp = s_BackIntakeMotor.GetMotorTemp();
+        double FrontMotorTemp = s_IntakeMotor.GetMotorTemp();
+        SmartDashboard.putNumber("BackMotorTemp", BackMotorTemp);
+        SmartDashboard.putNumber("FrontMotorTemp", FrontMotorTemp);
+
     }
 
     // Called once the command ends or is interrupted.

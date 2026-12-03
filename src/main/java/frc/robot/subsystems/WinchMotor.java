@@ -34,6 +34,11 @@ public class WinchMotor extends SubsystemBase{
         MotorOutputConfig.Inverted = InvertedValue.CounterClockwise_Positive;
         MotorOutputConfig.NeutralMode = NeutralModeValue.Coast;
         TalonFXConfig.withMotorOutput(MotorOutputConfig);
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimit = 30;
+        // TalonFXConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimit = 40;
+        // TalonFXConfig.CurrentLimits.StatorCurrentLimitEnable = true;
+
         WinchMotor = new TalonFX(13, "DriveCan");
         WinchMotor.getConfigurator().apply(TalonFXConfig);
         
