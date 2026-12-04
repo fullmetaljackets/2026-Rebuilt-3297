@@ -23,6 +23,7 @@ public class Robot extends TimedRobot {
     private Command m_autonomousCommand;
 
     private final RobotContainer m_robotContainer;
+    private final QuestNav questNav = new QuestNav();
 
     /* log and replay timestamp and joystick data */
     private final HootAutoReplay m_timeAndJoystickReplay = new HootAutoReplay()
@@ -39,6 +40,7 @@ public class Robot extends TimedRobot {
         // Update odometry with Limelight vision measurements
         m_robotContainer.updateOdometryWithLimelight();
         CommandScheduler.getInstance().run(); 
+        questNav.commandPeriodic();
     }
 
     @Override

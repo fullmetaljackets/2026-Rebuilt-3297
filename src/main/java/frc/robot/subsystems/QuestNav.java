@@ -29,7 +29,7 @@ public class QuestNav extends SubsystemBase {
     private static final double BATTERY_CRITICAL_PERCENT = 10;
 
 
-    Transform3d ROBOT_TO_QUEST =  
+    Transform3d ROBOT_TO_QUEST =
     new Transform3d(
           new Translation3d(0.0, 0.0, 0.0),
           new Rotation3d(0.0, 0.0, 0.0));
@@ -61,6 +61,7 @@ public class QuestNav extends SubsystemBase {
 
     @Override
     public void periodic() {
+        // questNav.commandPeriodic();
         SmartDashboard.putBoolean("QuestNav/Connected", questNav.isConnected());
         SmartDashboard.putBoolean("QuestNav/Tracking", questNav.isTracking());
         SmartDashboard.putNumber("QuestNav/Latency", questNav.getLatency());
