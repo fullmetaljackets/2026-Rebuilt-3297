@@ -13,9 +13,10 @@ import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import gg.questnav.questnav.PoseFrame;
+import gg.questnav.questnav.QuestNav;
 
-public class QuestNav extends SubsystemBase {
-    private final gg.questnav.questnav.QuestNav questNav = new gg.questnav.questnav.QuestNav();
+public class QuestNavSubsystem extends SubsystemBase {
+    private final QuestNav questNav = new QuestNav();
     private final CommandSwerveDrivetrain drivetrain;
 
     private static final double BATTERY_CRITICAL_PERCENT = 10;
@@ -32,7 +33,7 @@ public class QuestNav extends SubsystemBase {
         0.02,       // Y position trust (20mm)
         0.0872665); // Rotation trust (5 degrees)
 
-    public QuestNav(CommandSwerveDrivetrain drivetrain) {
+    public QuestNavSubsystem(CommandSwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;
 
         questNav.onLowBattery(20, level ->

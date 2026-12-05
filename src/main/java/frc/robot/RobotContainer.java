@@ -44,7 +44,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.FeederMotor;
 import frc.robot.subsystems.IntakeMotor;
 import frc.robot.subsystems.Limelight;
-import frc.robot.subsystems.QuestNav;
+import frc.robot.subsystems.QuestNavSubsystem;
 import frc.robot.subsystems.ShooterMotor;
 import frc.robot.subsystems.WinchMotor;
 
@@ -71,7 +71,7 @@ public class RobotContainer {
     private final BackIntakeMotor s_BackIntakeMotor = new BackIntakeMotor();
     private final WinchMotor s_WinchMotor = new WinchMotor();
     private final Limelight limelight = new Limelight(drivetrain);
-    private final QuestNav questNav = new QuestNav(drivetrain);
+    private final QuestNavSubsystem questNav = new QuestNavSubsystem(drivetrain);
     private final SendableChooser<Command> autoChooser;
 
 
@@ -236,5 +236,6 @@ public class RobotContainer {
         else if (shooterEst == null) {
             SmartDashboard.putString("Vision/Status/Shooter", "No Target");
         }
+
     }
 }
