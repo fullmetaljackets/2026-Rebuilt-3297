@@ -1,9 +1,5 @@
 package frc.robot.subsystems;
-import java.util.ArrayList;
-import java.util.List;
 
-import edu.wpi.first.apriltag.AprilTagFieldLayout;
-import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -13,11 +9,7 @@ import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.networktables.NetworkTableInstance;
-import edu.wpi.first.networktables.StructArrayPublisher;
-import edu.wpi.first.networktables.StructPublisher;
 import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import gg.questnav.questnav.PoseFrame;
@@ -29,7 +21,7 @@ public class QuestNav extends SubsystemBase {
     private static final double BATTERY_CRITICAL_PERCENT = 10;
 
 
-    Transform3d ROBOT_TO_QUEST =
+    private static final Transform3d ROBOT_TO_QUEST =
     new Transform3d(
           new Translation3d(0.0, 0.0, 0.0),
           new Rotation3d(0.0, 0.0, 0.0));
@@ -40,18 +32,6 @@ public class QuestNav extends SubsystemBase {
         0.02,       // Y position trust (20mm)
         0.0872665); // Rotation trust (5 degrees)
 
-    // private static final AprilTagFieldLayout FIELD_LAYOUT =
-    //     AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
-
-    // private static final double BATTERY_LOW_PERCENT = 20;
-    // private static final double BATTERY_CRITICAL_PERCENT = 10;
-
-    // NT struct publishers for AdvantageScope 3D visualization
-    // private final StructArrayPublisher<Pose3d> m_allPosesPub;
-    // private final StructArrayPublisher<Pose3d> m_acceptedPosesPub;
-    // private final StructArrayPublisher<Pose3d> m_rejectedPosesPub;
-    // private final StructPublisher<Pose3d> m_latestPosePub;
-
     public QuestNav(CommandSwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;
 
@@ -61,7 +41,8 @@ public class QuestNav extends SubsystemBase {
 
     @Override
     public void periodic() {
-        // questNav.commandPeriodic();
+        questNav.commandPeriodic();
+
         SmartDashboard.putBoolean("QuestNav/Connected", questNav.isConnected());
         SmartDashboard.putBoolean("QuestNav/Tracking", questNav.isTracking());
         SmartDashboard.putNumber("QuestNav/Latency", questNav.getLatency());
@@ -75,28 +56,48 @@ public class QuestNav extends SubsystemBase {
             c -> SmartDashboard.putNumber("QuestNav/TrackingLostCount", c));
 
         PoseFrame[] poseFrames = questNav.getAllUnreadPoseFrames();
+        int appliedFrames = 0;
+        SmartDashboard.putNumber("QuestNav/PoseFramesReceived", poseFrames.length);
+        SmartDashboard.putNumber("QuestNav/PoseFramesApplied", 0);
+        SmartDashboard.putString(
+            "QuestNav/Status",
+            poseFrames.length == 0 ? "Waiting for pose frames" : "No tracked pose applied");
 
         for (PoseFrame questFrame : poseFrames) {
-            // Make sure the Quest was tracking the pose for this frame
-            if (questFrame.isTracking()) {
+            SmartDashboard.putNumber("QuestNav/FrameTimestamp", questFrame.dataTimestamp());
+            if (questFrame.isTracking() && questNav.isConnected()) {
                 // Get the pose of the Quest
                 Pose3d questPose = questFrame.questPose3d();
-                // Get timestamp for when the data was sent
                 double timestamp = questFrame.dataTimestamp();
 
                 // Transform by the mount pose to get your robot pose
                 Pose3d robotPose = questPose.transformBy(ROBOT_TO_QUEST.inverse());
+                Pose2d robotPose2d = robotPose.toPose2d();
+                drivetrain.addVisionMeasurement(robotPose2d, timestamp, QUESTNAV_STD_DEVS);
+                appliedFrames++;
 
-                // You can put some sort of filtering here if you would like!
-
-                // Add the measurement to our estimator
-                drivetrain.addVisionMeasurement(robotPose.toPose2d(), timestamp, QUESTNAV_STD_DEVS);
+                SmartDashboard.putNumber("QuestNav/Pose/X", robotPose2d.getX());
+                SmartDashboard.putNumber("QuestNav/Pose/Y", robotPose2d.getY());
+                SmartDashboard.putNumber(
+                    "QuestNav/Pose/HeadingDeg", robotPose2d.getRotation().getDegrees());
             }
         }
+
+        SmartDashboard.putNumber("QuestNav/PoseFramesApplied", appliedFrames);
+        if (appliedFrames > 0) {
+            SmartDashboard.putString("QuestNav/Status", "Pose applied");
+        }
+
+        Pose2d estimatedPose = drivetrain.getState().Pose;
+        SmartDashboard.putNumber("QuestNav/DrivetrainPose/X", estimatedPose.getX());
+        SmartDashboard.putNumber("QuestNav/DrivetrainPose/Y", estimatedPose.getY());
+        SmartDashboard.putNumber(
+            "QuestNav/DrivetrainPose/HeadingDeg", estimatedPose.getRotation().getDegrees());
     }
+
     public void resetPose(Pose3d robotPose) {
-    Pose3d questPose = robotPose.plus(ROBOT_TO_QUEST);
-    questNav.setPose(questPose);
+        Pose3d questPose = robotPose.plus(ROBOT_TO_QUEST);
+        questNav.setPose(questPose);
     }
 
     public void resetPose(Pose2d robotPose) {

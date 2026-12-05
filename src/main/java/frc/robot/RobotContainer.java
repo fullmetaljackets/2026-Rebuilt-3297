@@ -44,6 +44,7 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.FeederMotor;
 import frc.robot.subsystems.IntakeMotor;
 import frc.robot.subsystems.Limelight;
+import frc.robot.subsystems.QuestNav;
 import frc.robot.subsystems.ShooterMotor;
 import frc.robot.subsystems.WinchMotor;
 
@@ -70,6 +71,7 @@ public class RobotContainer {
     private final BackIntakeMotor s_BackIntakeMotor = new BackIntakeMotor();
     private final WinchMotor s_WinchMotor = new WinchMotor();
     private final Limelight limelight = new Limelight(drivetrain);
+    private final QuestNav questNav = new QuestNav(drivetrain);
     private final SendableChooser<Command> autoChooser;
 
 
