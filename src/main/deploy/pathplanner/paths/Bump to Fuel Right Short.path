@@ -46,6 +46,10 @@
   ],
   "rotationTargets": [
     {
+      "waypointRelativePos": 0.08,
+      "rotationDegrees": -45.0
+    },
+    {
       "waypointRelativePos": 0.9,
       "rotationDegrees": -45.0
     }
