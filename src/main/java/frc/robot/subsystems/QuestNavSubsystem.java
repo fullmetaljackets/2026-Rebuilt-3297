@@ -10,6 +10,7 @@ import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import gg.questnav.questnav.PoseFrame;
@@ -20,7 +21,10 @@ public class QuestNavSubsystem extends SubsystemBase {
     private final CommandSwerveDrivetrain drivetrain;
 
     private static final double BATTERY_CRITICAL_PERCENT = 10;
+    private static final double DASHBOARD_UPDATE_PERIOD_SECONDS = 0.1;
 
+    private double nextDashboardUpdateTime;
+    private boolean criticalBatteryWarningReported;
 
     private static final Transform3d ROBOT_TO_QUEST =
     new Transform3d(
@@ -44,28 +48,11 @@ public class QuestNavSubsystem extends SubsystemBase {
     public void periodic() {
         questNav.commandPeriodic();
 
-        SmartDashboard.putBoolean("QuestNav/Connected", questNav.isConnected());
-        SmartDashboard.putBoolean("QuestNav/Tracking", questNav.isTracking());
-        SmartDashboard.putNumber("QuestNav/Latency", questNav.getLatency());
-        questNav.getBatteryPercent().ifPresent(questBattery -> { 
-            SmartDashboard.putNumber("QuestNav/Battery%", questBattery);
-            if (questBattery < BATTERY_CRITICAL_PERCENT) {
-                DriverStation.reportWarning("Quest battery CRITICAL: " + questBattery + "%", false);
-            }
-        });
-        questNav.getTrackingLostCounter().ifPresent(
-            c -> SmartDashboard.putNumber("QuestNav/TrackingLostCount", c));
-
         PoseFrame[] poseFrames = questNav.getAllUnreadPoseFrames();
         int appliedFrames = 0;
-        SmartDashboard.putNumber("QuestNav/PoseFramesReceived", poseFrames.length);
-        SmartDashboard.putNumber("QuestNav/PoseFramesApplied", 0);
-        SmartDashboard.putString(
-            "QuestNav/Status",
-            poseFrames.length == 0 ? "Waiting for pose frames" : "No tracked pose applied");
+        Pose2d latestAppliedPose = null;
 
         for (PoseFrame questFrame : poseFrames) {
-            SmartDashboard.putNumber("QuestNav/FrameTimestamp", questFrame.dataTimestamp());
             if (questFrame.isTracking() && questNav.isConnected()) {
                 // Get the pose of the Quest
                 Pose3d questPose = questFrame.questPose3d();
@@ -76,17 +63,48 @@ public class QuestNavSubsystem extends SubsystemBase {
                 Pose2d robotPose2d = robotPose.toPose2d();
                 drivetrain.addVisionMeasurement(robotPose2d, timestamp, QUESTNAV_STD_DEVS);
                 appliedFrames++;
-
-                SmartDashboard.putNumber("QuestNav/Pose/X", robotPose2d.getX());
-                SmartDashboard.putNumber("QuestNav/Pose/Y", robotPose2d.getY());
-                SmartDashboard.putNumber(
-                    "QuestNav/Pose/HeadingDeg", robotPose2d.getRotation().getDegrees());
+                latestAppliedPose = robotPose2d;
             }
         }
 
+        double now = Timer.getFPGATimestamp();
+        if (now < nextDashboardUpdateTime) {
+            return;
+        }
+        nextDashboardUpdateTime = now + DASHBOARD_UPDATE_PERIOD_SECONDS;
+
+        SmartDashboard.putBoolean("QuestNav/Connected", questNav.isConnected());
+        SmartDashboard.putBoolean("QuestNav/Tracking", questNav.isTracking());
+        SmartDashboard.putNumber("QuestNav/Latency", questNav.getLatency());
+        questNav.getBatteryPercent().ifPresent(questBattery -> {
+            SmartDashboard.putNumber("QuestNav/Battery%", questBattery);
+            if (questBattery < BATTERY_CRITICAL_PERCENT && !criticalBatteryWarningReported) {
+                DriverStation.reportWarning("Quest battery CRITICAL: " + questBattery + "%", false);
+                criticalBatteryWarningReported = true;
+            } else if (questBattery >= BATTERY_CRITICAL_PERCENT) {
+                criticalBatteryWarningReported = false;
+            }
+        });
+        questNav.getTrackingLostCounter().ifPresent(
+            c -> SmartDashboard.putNumber("QuestNav/TrackingLostCount", c));
+
+        SmartDashboard.putNumber("QuestNav/PoseFramesReceived", poseFrames.length);
         SmartDashboard.putNumber("QuestNav/PoseFramesApplied", appliedFrames);
-        if (appliedFrames > 0) {
-            SmartDashboard.putString("QuestNav/Status", "Pose applied");
+        if (poseFrames.length > 0) {
+            SmartDashboard.putNumber(
+                "QuestNav/FrameTimestamp",
+                poseFrames[poseFrames.length - 1].dataTimestamp());
+        }
+        SmartDashboard.putString(
+            "QuestNav/Status",
+            appliedFrames > 0
+                ? "Pose applied"
+                : poseFrames.length == 0 ? "Waiting for pose frames" : "No tracked pose applied");
+        if (latestAppliedPose != null) {
+            SmartDashboard.putNumber("QuestNav/Pose/X", latestAppliedPose.getX());
+            SmartDashboard.putNumber("QuestNav/Pose/Y", latestAppliedPose.getY());
+            SmartDashboard.putNumber(
+                "QuestNav/Pose/HeadingDeg", latestAppliedPose.getRotation().getDegrees());
         }
 
         Pose2d estimatedPose = drivetrain.getState().Pose;

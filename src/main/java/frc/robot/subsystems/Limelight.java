@@ -1,35 +1,32 @@
 package frc.robot.subsystems;
 
-import edu.wpi.first.math.Matrix;
-import edu.wpi.first.math.VecBuilder;
 import edu.wpi.first.math.geometry.Pose2d;
-import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.math.numbers.N1;
-import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.LimelightHelpers;
 import frc.robot.LimelightHelpers.PoseEstimate;
 import frc.robot.generated.TunerConstants;
-import gg.questnav.questnav.QuestNav;
 
 public class Limelight extends SubsystemBase {
 
   private static final String Intake_LL = "limelight-one";
   private static final String Shooter_LL = "limelight-two";
+  private static final double DASHBOARD_UPDATE_PERIOD_SECONDS = 0.1;
+  private static final int MIN_TAG_COUNT_FOR_QUEST_RESET = 2;
+  private static final double MIN_AVG_TAG_AREA_FOR_QUEST_RESET = 0.8;
   private final CommandSwerveDrivetrain drivetrain;
+  private final QuestNavSubsystem questNav;
+  private double nextDashboardUpdateTime;
+  private boolean questPoseResetArmed = true;
+  private String lastQuestPoseResetCamera;
 
-  
-  // Standard deviations for vision measurements
-  // Increase these values if the vision data is noisy or unreliable
-  private Matrix<N3, N1> visionStandardDeviations = 
-    VecBuilder.fill(0.7, 0.7, 9999);  // X, Y, and rotation std devs
-
-  public Limelight(CommandSwerveDrivetrain drivetrain) {
+  public Limelight(CommandSwerveDrivetrain drivetrain, QuestNavSubsystem questNav) {
     // Store reference to drivetrain for accessing robot rotation
     this.drivetrain = drivetrain;
+    this.questNav = questNav;
     
     // Configure Limelight with your camera mount position
     // Adjust these values to match your camera's physical placement on the robot
@@ -51,7 +48,11 @@ public class Limelight extends SubsystemBase {
   public PoseEstimate getPoseEstimateForName(String limelightName) {
     // Get current robot rotation from drivetrain
     double robotRotationDeg = drivetrain.getState().Pose.getRotation().getDegrees();
-    
+
+    return getPoseEstimateForName(limelightName, robotRotationDeg);
+  }
+
+  private PoseEstimate getPoseEstimateForName(String limelightName, double robotRotationDeg) {
     // Tell Limelight the robot's current orientation for better MegaTag2 estimation
     LimelightHelpers.SetRobotOrientation(limelightName, robotRotationDeg, 0, 0, 0, 0, 0);
     
@@ -73,98 +74,19 @@ public class Limelight extends SubsystemBase {
     return getPoseEstimateForName(Shooter_LL);
   }
 
-  /**
-   * Compute per-camera vision standard deviations using the same heuristics
-   * as updateStdDevsBasedOnTargets() but per-camera.
-   */
-  private Matrix<N3, N1> computeStdDevsForName(String limelightName) {
-    PoseEstimate est = getPoseEstimateForName(limelightName);
-    int targetCount = est != null ? est.tagCount : 0;
-    double avgDist = est != null ? est.avgTagDist : 0;
+  private boolean qualifiesForQuestPoseReset(PoseEstimate estimate) {
+    return estimate != null
+        && estimate.tagCount >= MIN_TAG_COUNT_FOR_QUEST_RESET
+        && estimate.avgTagArea > MIN_AVG_TAG_AREA_FOR_QUEST_RESET;
+  }
 
-    double xStdDev = 0.9;
-    double yStdDev = 0.9;
-    double thetaStdDev = 9999; // VERY HIGH = ignore rotation
-
-    if (targetCount >= 2) {
-      xStdDev = 0.5;
-      yStdDev = 0.5;
-      thetaStdDev = 9999;
-    } else if (targetCount == 1) {
-      xStdDev = 0.7;
-      yStdDev = 0.7;
-      thetaStdDev = 9999;
+  private String getEstimateStatus(PoseEstimate estimate) {
+    if (estimate == null) {
+      return "No Target";
     }
-
-    // if (avgDist > 3) {
-    //   xStdDev *= 9999;
-    //   yStdDev *= 9999;
-    // }
-
-    return VecBuilder.fill(xStdDev, yStdDev, thetaStdDev);
-  }
-
-    // public Matrix<N3, N1> computeStdDevsForIntake_LL(String limelightName) {
-  //   PoseEstimate est = getPoseEstimateForName(limelightName);
-  //   int targetCount = est != null ? est.tagCount : 0;
-  //   double avgDist = est != null ? est.avgTagDist : 0;
-
-  //   double xStdDev = 0.9;
-  //   double yStdDev = 0.9;
-  //   double thetaStdDev = 9999; // VERY HIGH = ignore rotation
-
-  //   if (targetCount >= 2) {
-  //     xStdDev = 0.7;
-  //     yStdDev = 0.7;
-  //     thetaStdDev = 9999;
-  //   } else if (targetCount == 1) {
-  //     xStdDev = 0.9;
-  //     yStdDev = 0.9;
-  //     thetaStdDev = 9999;
-  //   }
-
-  //   if (avgDist > 3) {
-  //     xStdDev *= 9999;
-  //     yStdDev *= 9999;
-  //   }
-
-  //   return VecBuilder.fill(xStdDev, yStdDev, thetaStdDev);
-  // }
-
-  //   public Matrix<N3, N1> computeStdDevsForShooter_LL(String limelightName) {
-  //   PoseEstimate est = getPoseEstimateForName(limelightName);
-  //   int targetCount = est != null ? est.tagCount : 0;
-  //   double avgDist = est != null ? est.avgTagDist : 0;
-
-  //   double xStdDev = 0.9;
-  //   double yStdDev = 0.9;
-  //   double thetaStdDev = 9999; // VERY HIGH = ignore rotation
-
-  //   if (targetCount >= 2) {
-  //     xStdDev = 0.7;
-  //     yStdDev = 0.7;
-  //     thetaStdDev = 9999;
-  //   } else if (targetCount == 1) {
-  //     xStdDev = 9999;
-  //     yStdDev = 9999;
-  //     thetaStdDev = 9999;
-  //   }
-
-  //   if (avgDist > 3) {
-  //     xStdDev *= 9999;
-  //     yStdDev *= 9999;
-  //   }
-
-  //   return VecBuilder.fill(xStdDev, yStdDev, thetaStdDev);
-  // }
-
-
-  public Matrix<N3, N1> getVisionStdDevsForIntake() {
-    return computeStdDevsForName(Intake_LL);
-  }
-
-  public Matrix<N3, N1> getVisionStdDevsForShooter() {
-    return computeStdDevsForName(Shooter_LL);
+    return qualifiesForQuestPoseReset(estimate)
+        ? "Meets Quest reset threshold"
+        : "Below Quest reset threshold";
   }
 
   /**
@@ -207,8 +129,55 @@ public class Limelight extends SubsystemBase {
 
   @Override
   public void periodic() {
-    SmartDashboard.putBoolean("Intake_LL Has Valid Pose", hasValidIntakePoseEstimate());
-    SmartDashboard.putBoolean("Shooter_LL Has Valid Pose", hasValidShooterPoseEstimate());
+    Rotation2d robotRotation = drivetrain.getState().Pose.getRotation();
+    double robotRotationDeg = robotRotation.getDegrees();
+
+    PoseEstimate intakeEstimate = getPoseEstimateForName(Intake_LL, robotRotationDeg);
+    PoseEstimate shooterEstimate = getPoseEstimateForName(Shooter_LL, robotRotationDeg);
+
+    PoseEstimate resetEstimate = null;
+    String resetCamera = null;
+    if (qualifiesForQuestPoseReset(intakeEstimate)) {
+      resetEstimate = intakeEstimate;
+      resetCamera = Intake_LL;
+    }
+    if (qualifiesForQuestPoseReset(shooterEstimate)
+        && (resetEstimate == null
+            || shooterEstimate.avgTagArea > resetEstimate.avgTagArea)) {
+      resetEstimate = shooterEstimate;
+      resetCamera = Shooter_LL;
+    }
+
+    if (resetEstimate == null) {
+      questPoseResetArmed = true;
+    } else if (questPoseResetArmed) {
+      questNav.resetPose(resetEstimate.pose);
+      questPoseResetArmed = false;
+      lastQuestPoseResetCamera = resetCamera;
+    }
+
+    double now = Timer.getFPGATimestamp();
+    if (now < nextDashboardUpdateTime) {
+      return;
+    }
+    nextDashboardUpdateTime = now + DASHBOARD_UPDATE_PERIOD_SECONDS;
+
+    //intake limelight debugging values
+    SmartDashboard.putBoolean("Intake_LL Has Valid Pose", intakeEstimate != null);
+    SmartDashboard.putNumber("Intake_LL Tag Count", intakeEstimate == null ? 0 : intakeEstimate.tagCount);
+    SmartDashboard.putNumber("Intake_LL Avg Tag Area (%)", intakeEstimate == null ? 0 : intakeEstimate.avgTagArea);
+
+    //shooter limelight debugging values
+    SmartDashboard.putBoolean("Shooter_LL Has Valid Pose", shooterEstimate != null);
+    SmartDashboard.putNumber("Shooter_LL Tag Count", shooterEstimate == null ? 0 : shooterEstimate.tagCount);
+    SmartDashboard.putNumber("Shooter_LL Avg Tag Area (%)", shooterEstimate == null ? 0 : shooterEstimate.avgTagArea);
+
+    //general debugging values for limelight pose reseting
+    SmartDashboard.putString("Vision/Status/Intake", getEstimateStatus(intakeEstimate));
+    SmartDashboard.putString("Vision/Status/Shooter", getEstimateStatus(shooterEstimate));
+    SmartDashboard.putNumber("Limelight Pose Reset Tag Count", resetEstimate == null ? 0 : resetEstimate.tagCount);
+    SmartDashboard.putNumber("Limelight Pose Reset Avg Tag Area", resetEstimate == null ? 0 : resetEstimate.avgTagArea);
+    SmartDashboard.putString("Limelight Pose Reset Status", resetEstimate == null ? "Waiting for qualified estimate" : "Reset from " + lastQuestPoseResetCamera);
   }
 
     /**

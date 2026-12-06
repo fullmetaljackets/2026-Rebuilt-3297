@@ -16,7 +16,6 @@ import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.commands.PathPlannerAuto;
 
-import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -71,8 +70,8 @@ public class RobotContainer {
     private final IntakeMotor s_IntakeMotor = new IntakeMotor();
     private final BackIntakeMotor s_BackIntakeMotor = new BackIntakeMotor();
     private final WinchMotor s_WinchMotor = new WinchMotor();
-    private final Limelight limelight = new Limelight(drivetrain);
     private final QuestNavSubsystem questNav = new QuestNavSubsystem(drivetrain);
+    private final Limelight limelight = new Limelight(drivetrain, questNav);
     private final SendableChooser<Command> autoChooser;
 
 
@@ -194,66 +193,4 @@ public class RobotContainer {
         return autoChooser.getSelected();
     }
 
-    /**
-     * Updates the drivetrain odometry with vision measurements from Limelight
-     * Call this method periodically to integrate vision data into the pose estimate
-     */
-    public void updateOdometryWithLimelight() {
-        // Forward both limelight camera measurements (if available) into the drivetrain estimator.
-        // The drivetrain.updateOdometryWithVision(...) method should call the WPILib pose estimator's
-        // addVisionMeasurement under the hood; calling it once per camera allows the estimator to fuse
-        // both observations optimally using their timestamps and covariances.
-
-        var intakeEst = limelight.getIntakePoseEstimate();
-        if (intakeEst != null) {
-            edu.wpi.first.math.geometry.Pose2d llPose = intakeEst.pose;
-            double ts = intakeEst.timestampSeconds;
-            var stdDevs = limelight.getVisionStdDevsForIntake();
-            edu.wpi.first.math.geometry.Pose2d robotPose = new edu.wpi.first.math.geometry.Pose2d(
-                llPose.getX(),
-                llPose.getY(),
-                drivetrain.getState().Pose.getRotation()
-            );
-            drivetrain.updateOdometryWithVision(robotPose, ts, stdDevs);
-            // resetQuestPose();
-            SmartDashboard.putString("Vision/Status/Intake", "Pushed");
-        }
-        else if (intakeEst == null) {
-            SmartDashboard.putString("Vision/Status/Intake", "No Target");
-        }
-
-        var shooterEst = limelight.getShooterPoseEstimate();
-        if (shooterEst != null) {
-            edu.wpi.first.math.geometry.Pose2d llPose = shooterEst.pose;
-            double ts = shooterEst.timestampSeconds;
-            var stdDevs = limelight.getVisionStdDevsForShooter();
-            edu.wpi.first.math.geometry.Pose2d robotPose = new edu.wpi.first.math.geometry.Pose2d(
-                llPose.getX(),
-                llPose.getY(),
-                drivetrain.getState().Pose.getRotation()
-            );
-            drivetrain.updateOdometryWithVision(robotPose, ts, stdDevs);
-            SmartDashboard.putString("Vision/Status/Shooter", "Pushed");
-        }
-        else if (shooterEst == null) {
-            SmartDashboard.putString("Vision/Status/Shooter", "No Target");
-        }
-
-    }
-    public void resetQuestPose() {
-        // Use getBotPoseEstimate_wpiBlue("limelight") for MegaTag1
-        // Or getBotPoseEstimate_wpiBlue_MegaTag2("limelight") for MegaTag2
-        LimelightHelpers.PoseEstimate poseEstimate = LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2("limelight-two");
-        final QuestNavSubsystem questNav = new QuestNavSubsystem(drivetrain);
-        if (poseEstimate != null) {
-            int tagCount = poseEstimate.tagCount;      // Number of detected AprilTags
-            double avgTagArea = poseEstimate.avgTagArea; // Average area of detected tags (0% to 100% of image)
-            SmartDashboard.putNumber("Limelight Pose Reset Tag Count", tagCount);
-            SmartDashboard.putNumber("Limelight Pose Reset Avg Tag Area", avgTagArea);
-            if(tagCount > 1 && avgTagArea > 0.8) { // Only reset if we have multiple tags and decent area
-            Pose3d robotPose = new Pose3d(poseEstimate.pose);          
-            questNav.resetPose(robotPose);
-            }
-        }
-    }
 }
