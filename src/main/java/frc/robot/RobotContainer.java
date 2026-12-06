@@ -16,6 +16,7 @@ import com.pathplanner.lib.auto.AutoBuilder;
 import com.pathplanner.lib.auto.NamedCommands;
 import com.pathplanner.lib.commands.PathPlannerAuto;
 
+import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -214,6 +215,7 @@ public class RobotContainer {
                 drivetrain.getState().Pose.getRotation()
             );
             drivetrain.updateOdometryWithVision(robotPose, ts, stdDevs);
+            // resetQuestPose();
             SmartDashboard.putString("Vision/Status/Intake", "Pushed");
         }
         else if (intakeEst == null) {
@@ -237,5 +239,21 @@ public class RobotContainer {
             SmartDashboard.putString("Vision/Status/Shooter", "No Target");
         }
 
+    }
+    public void resetQuestPose() {
+        // Use getBotPoseEstimate_wpiBlue("limelight") for MegaTag1
+        // Or getBotPoseEstimate_wpiBlue_MegaTag2("limelight") for MegaTag2
+        LimelightHelpers.PoseEstimate poseEstimate = LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2("limelight-two");
+        final QuestNavSubsystem questNav = new QuestNavSubsystem(drivetrain);
+        if (poseEstimate != null) {
+            int tagCount = poseEstimate.tagCount;      // Number of detected AprilTags
+            double avgTagArea = poseEstimate.avgTagArea; // Average area of detected tags (0% to 100% of image)
+            SmartDashboard.putNumber("Limelight Pose Reset Tag Count", tagCount);
+            SmartDashboard.putNumber("Limelight Pose Reset Avg Tag Area", avgTagArea);
+            if(tagCount > 1 && avgTagArea > 0.8) { // Only reset if we have multiple tags and decent area
+            Pose3d robotPose = new Pose3d(poseEstimate.pose);          
+            questNav.resetPose(robotPose);
+            }
+        }
     }
 }

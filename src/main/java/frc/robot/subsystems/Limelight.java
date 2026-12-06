@@ -209,25 +209,8 @@ public class Limelight extends SubsystemBase {
   public void periodic() {
     SmartDashboard.putBoolean("Intake_LL Has Valid Pose", hasValidIntakePoseEstimate());
     SmartDashboard.putBoolean("Shooter_LL Has Valid Pose", hasValidShooterPoseEstimate());
-    resetQuestPose(drivetrain);
   }
 
-  public void resetQuestPose(CommandSwerveDrivetrain drivetrain) {
-    // Use getBotPoseEstimate_wpiBlue("limelight") for MegaTag1
-    // Or getBotPoseEstimate_wpiBlue_MegaTag2("limelight") for MegaTag2
-    LimelightHelpers.PoseEstimate poseEstimate = LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2("limelight-two");
-    final QuestNavSubsystem questNav = new QuestNavSubsystem(drivetrain);
-    if (poseEstimate != null) {
-        int tagCount = poseEstimate.tagCount;      // Number of detected AprilTags
-        double avgTagArea = poseEstimate.avgTagArea; // Average area of detected tags (0% to 100% of image)
-        SmartDashboard.putNumber("Limelight Pose Reset Tag Count", tagCount);
-        SmartDashboard.putNumber("Limelight Pose Reset Avg Tag Area", avgTagArea);
-        if(poseEstimate != null && tagCount > 1 && avgTagArea > 0.8) { // Only reset if we have multiple tags and decent area
-          Pose3d robotPose = new Pose3d(poseEstimate.pose);          
-          questNav.resetPose(robotPose);
-        }
-    }
-  }
     /**
    * Return a hub pose that is mirrored for the current alliance. Provide the
    * hub pose defined for the BLUE alliance; this method will return the
