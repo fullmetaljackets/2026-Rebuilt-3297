@@ -20,11 +20,13 @@ public class QuestNavSubsystem extends SubsystemBase {
     private final QuestNav questNav = new QuestNav();
     private final CommandSwerveDrivetrain drivetrain;
 
+    private static final double BATTERY_LOW_PERCENT = 20;
     private static final double BATTERY_CRITICAL_PERCENT = 10;
+    private static final double BATTERY_ALERT_BLINK_PERIOD_SECONDS = 0.5;
     private static final double DASHBOARD_UPDATE_PERIOD_SECONDS = 0.1;
+    // private boolean criticalBatteryWarningReported;
 
     private double nextDashboardUpdateTime;
-    private boolean criticalBatteryWarningReported;
 
     private static final Transform3d ROBOT_TO_QUEST =
     new Transform3d(
@@ -39,9 +41,6 @@ public class QuestNavSubsystem extends SubsystemBase {
 
     public QuestNavSubsystem(CommandSwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;
-
-        questNav.onLowBattery(20, level ->
-        DriverStation.reportWarning("Quest battery low: " + level + "%", false));
     }
 
     @Override
@@ -76,15 +75,40 @@ public class QuestNavSubsystem extends SubsystemBase {
         SmartDashboard.putBoolean("QuestNav/Connected", questNav.isConnected());
         SmartDashboard.putBoolean("QuestNav/Tracking", questNav.isTracking());
         SmartDashboard.putNumber("QuestNav/Latency", questNav.getLatency());
-        questNav.getBatteryPercent().ifPresent(questBattery -> {
-            SmartDashboard.putNumber("QuestNav/Battery%", questBattery);
-            if (questBattery < BATTERY_CRITICAL_PERCENT && !criticalBatteryWarningReported) {
-                DriverStation.reportWarning("Quest battery CRITICAL: " + questBattery + "%", false);
-                criticalBatteryWarningReported = true;
-            } else if (questBattery >= BATTERY_CRITICAL_PERCENT) {
-                criticalBatteryWarningReported = false;
-            }
-        });
+        // questNav.getBatteryPercent().ifPresent(questBattery -> {
+        //         SmartDashboard.putNumber("QuestNav/Battery%", questBattery);
+        //         if (questBattery < BATTERY_CRITICAL_PERCENT && !criticalBatteryWarningReported) {
+        //             DriverStation.reportWarning("Quest battery CRITICAL: " + questBattery + "%", false);
+        //             criticalBatteryWarningReported = true;
+        //         } else if (questBattery >= BATTERY_CRITICAL_PERCENT) {
+        //             criticalBatteryWarningReported = false;
+        //         }
+        //     });
+        var batteryPercent = questNav.getBatteryPercent();
+        if (batteryPercent.isPresent()) {
+            int percent = batteryPercent.getAsInt();
+            boolean lowBattery = percent < BATTERY_LOW_PERCENT;
+            boolean criticalBattery = percent < BATTERY_CRITICAL_PERCENT;
+            boolean blinkOn = ((long) (now / BATTERY_ALERT_BLINK_PERIOD_SECONDS) % 2) == 0;
+            String alertColor = !lowBattery
+                ? "#00FF00"
+                : blinkOn
+                    ? criticalBattery ? "#FF0000" : "#FFFF00"
+                    : "#1A1A1A";
+            String alertStatus = criticalBattery ? "Critical"
+                : lowBattery ? "Low" : "Normal";
+
+            SmartDashboard.putNumber("QuestNav/Battery%", percent);
+            SmartDashboard.putString(
+                "QuestNav/BatteryAlertText", "Quest battery: " + percent + "%");
+            SmartDashboard.putString("QuestNav/BatteryAlertColor", alertColor);
+            SmartDashboard.putString("QuestNav/BatteryAlertStatus", alertStatus);
+        } else {
+            SmartDashboard.putNumber("QuestNav/Battery%", -1);
+            SmartDashboard.putString("QuestNav/BatteryAlertText", "Quest battery unavailable");
+            SmartDashboard.putString("QuestNav/BatteryAlertColor", "#1A1A1A");
+            SmartDashboard.putString("QuestNav/BatteryAlertStatus", "Unavailable");
+        }
         questNav.getTrackingLostCounter().ifPresent(
             c -> SmartDashboard.putNumber("QuestNav/TrackingLostCount", c));
 
