@@ -9,6 +9,7 @@ import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
+import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -30,14 +31,17 @@ public class QuestNavSubsystem extends SubsystemBase {
 
     private static final Transform3d ROBOT_TO_QUEST =
     new Transform3d(
-          new Translation3d(0.0, 0.0, 0.0),
-          new Rotation3d(0.0, 0.0, 0.0));
+          new Translation3d(-0.203, -0.3683, 0.7874),
+          new Rotation3d(
+              Units.degreesToRadians(0.0),
+              Units.degreesToRadians(-7.0),
+              Units.degreesToRadians(-90.0)));
 
     private static final Matrix<N3, N1> QUESTNAV_STD_DEVS =
     VecBuilder.fill(
         0.02,       // X position trust (20mm)
         0.02,       // Y position trust (20mm)
-        0.0872665); // Rotation trust (5 degrees)
+        0.0872665); // Rotation trust (5 degrees) 0.0872665
 
     public QuestNavSubsystem(CommandSwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;

@@ -16,7 +16,7 @@ public class Limelight extends SubsystemBase {
   private static final String Shooter_LL = "limelight-two";
   private static final double DASHBOARD_UPDATE_PERIOD_SECONDS = 0.1;
   private static final int MIN_TAG_COUNT_FOR_QUEST_RESET = 2;
-  private static final double MIN_AVG_TAG_AREA_FOR_QUEST_RESET = 0.8;
+  private static final double MIN_AVG_TAG_AREA_FOR_QUEST_RESET = 0.5;
   private final CommandSwerveDrivetrain drivetrain;
   private final QuestNavSubsystem questNav;
   private double nextDashboardUpdateTime;

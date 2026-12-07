@@ -128,8 +128,7 @@ public class RobotContainer {
         // DriveStick.start().and(DriveStick.y()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kForward));
         // DriveStick.start().and(DriveStick.x()).whileTrue(drivetrain.sysIdQuasistatic(Direction.kReverse));
 
-        // Reset the field-centric heading on left bumper press.
-        DriveStick.start().onTrue(drivetrain.runOnce(drivetrain::seedFieldCentric));
+        DriveStick.start().onTrue(drivetrain.runOnce(this::resetFieldCentricHeading));
 
         //Shooter
         // CopilotStick.leftBumper().whileTrue(new Shoot2(s_ShooterMotor, s_FeederMotor, s_WinchMotor, s_IntakeMotor, s_BackIntakeMotor));
@@ -191,6 +190,11 @@ public class RobotContainer {
 
     public Command getAutonomousCommand() {
         return autoChooser.getSelected();
+    }
+
+    private void resetFieldCentricHeading() {
+        drivetrain.seedFieldCentric();
+        questNav.resetPose(drivetrain.getState().Pose);
     }
 
 }
