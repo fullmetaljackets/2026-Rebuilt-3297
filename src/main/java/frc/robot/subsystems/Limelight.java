@@ -16,7 +16,7 @@ public class Limelight extends SubsystemBase {
   private static final String Shooter_LL = "limelight-two";
   private static final double DASHBOARD_UPDATE_PERIOD_SECONDS = 0.1;
   private static final int MIN_TAG_COUNT_FOR_QUEST_RESET = 2;
-  private static final double MIN_AVG_TAG_AREA_FOR_QUEST_RESET = 0.5;
+  private static final double MIN_AVG_TAG_AREA_FOR_QUEST_RESET = 0.8;
   private final CommandSwerveDrivetrain drivetrain;
   private final QuestNavSubsystem questNav;
   private double nextDashboardUpdateTime;
@@ -163,12 +163,12 @@ public class Limelight extends SubsystemBase {
     nextDashboardUpdateTime = now + DASHBOARD_UPDATE_PERIOD_SECONDS;
 
     //intake limelight debugging values
-    SmartDashboard.putBoolean("Intake_LL Has Valid Pose", intakeEstimate != null);
+    SmartDashboard.putBoolean("Intake_LL Has Valid Pose", intakeEstimate == resetEstimate && intakeEstimate != null);
     SmartDashboard.putNumber("Intake_LL Tag Count", intakeEstimate == null ? 0 : intakeEstimate.tagCount);
     SmartDashboard.putNumber("Intake_LL Avg Tag Area (%)", intakeEstimate == null ? 0 : intakeEstimate.avgTagArea);
 
     //shooter limelight debugging values
-    SmartDashboard.putBoolean("Shooter_LL Has Valid Pose", shooterEstimate != null);
+    SmartDashboard.putBoolean("Shooter_LL Has Valid Pose", shooterEstimate == resetEstimate && shooterEstimate != null);
     SmartDashboard.putNumber("Shooter_LL Tag Count", shooterEstimate == null ? 0 : shooterEstimate.tagCount);
     SmartDashboard.putNumber("Shooter_LL Avg Tag Area (%)", shooterEstimate == null ? 0 : shooterEstimate.avgTagArea);
 

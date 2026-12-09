@@ -41,7 +41,7 @@ public class QuestNavSubsystem extends SubsystemBase {
     VecBuilder.fill(
         0.02,       // X position trust (20mm)
         0.02,       // Y position trust (20mm)
-        0.0872665); // Rotation trust (5 degrees) 0.0872665
+        9999);      // Ignore QuestNav heading; drivetrain gyro is authoritative
 
     public QuestNavSubsystem(CommandSwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;
