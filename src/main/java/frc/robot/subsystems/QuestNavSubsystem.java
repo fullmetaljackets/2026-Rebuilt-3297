@@ -31,7 +31,10 @@ public class QuestNavSubsystem extends SubsystemBase {
 
     private static final Transform3d ROBOT_TO_QUEST =
     new Transform3d(
-          new Translation3d(-0.203, -0.3683, 0.7874),
+          new Translation3d(
+            Units.inchesToMeters(-8.0), // X: 8.0 inches behind the center of the robot
+            Units.inchesToMeters(-11.2), // Y: 11.2 inches to the right of the center of the robot
+            Units.inchesToMeters(31.0)), // Z: 31.0 inches above the floor
           new Rotation3d(
               Units.degreesToRadians(0.0),
               Units.degreesToRadians(-7.0),
@@ -41,7 +44,7 @@ public class QuestNavSubsystem extends SubsystemBase {
     VecBuilder.fill(
         0.02,       // X position trust (20mm)
         0.02,       // Y position trust (20mm)
-        9999);      // Ignore QuestNav heading; drivetrain gyro is authoritative
+        0.0872665);      // Rotation trust (5 degrees in radians)
 
     public QuestNavSubsystem(CommandSwerveDrivetrain drivetrain) {
         this.drivetrain = drivetrain;

@@ -17,9 +17,11 @@ public class Limelight extends SubsystemBase {
   private static final double DASHBOARD_UPDATE_PERIOD_SECONDS = 0.1;
   private static final int MIN_TAG_COUNT_FOR_QUEST_RESET = 2;
   private static final double MIN_AVG_TAG_AREA_FOR_QUEST_RESET = 0.8;
+  private static final double QUEST_POSE_RESET_REARM_DELAY_SECONDS = 0.5;
   private final CommandSwerveDrivetrain drivetrain;
   private final QuestNavSubsystem questNav;
   private double nextDashboardUpdateTime;
+  private double questPoseResetUnqualifiedSince = Double.NaN;
   private boolean questPoseResetArmed = true;
   private String lastQuestPoseResetCamera;
 
@@ -129,6 +131,7 @@ public class Limelight extends SubsystemBase {
 
   @Override
   public void periodic() {
+    double now = Timer.getFPGATimestamp();
     Rotation2d robotRotation = drivetrain.getState().Pose.getRotation();
     double robotRotationDeg = robotRotation.getDegrees();
 
@@ -141,22 +144,29 @@ public class Limelight extends SubsystemBase {
       resetEstimate = intakeEstimate;
       resetCamera = Intake_LL;
     }
-    if (qualifiesForQuestPoseReset(shooterEstimate)
-        && (resetEstimate == null
-            || shooterEstimate.avgTagArea > resetEstimate.avgTagArea)) {
-      resetEstimate = shooterEstimate;
-      resetCamera = Shooter_LL;
-    }
+    // if (qualifiesForQuestPoseReset(shooterEstimate)
+    //     && (resetEstimate == null
+    //         || shooterEstimate.avgTagArea > resetEstimate.avgTagArea)) {
+    //   resetEstimate = shooterEstimate;
+    //   resetCamera = Shooter_LL;
+    // }
 
     if (resetEstimate == null) {
-      questPoseResetArmed = true;
-    } else if (questPoseResetArmed) {
+      if (Double.isNaN(questPoseResetUnqualifiedSince)) {
+        questPoseResetUnqualifiedSince = now;
+      } else if (now - questPoseResetUnqualifiedSince
+          >= QUEST_POSE_RESET_REARM_DELAY_SECONDS) {
+        questPoseResetArmed = true;
+      }
+    } else if (questPoseResetArmed == true) {
+      questPoseResetUnqualifiedSince = Double.NaN;
       questNav.resetPose(resetEstimate.pose);
       questPoseResetArmed = false;
       lastQuestPoseResetCamera = resetCamera;
+    } else {
+      questPoseResetUnqualifiedSince = Double.NaN;
     }
 
-    double now = Timer.getFPGATimestamp();
     if (now < nextDashboardUpdateTime) {
       return;
     }
